@@ -3,37 +3,13 @@
     python tools/make_web_copy.py <path to the working project's web folder>
 
 Run from this repo's root. Reads the source folder, never writes to it.
- - school and conference logos are left out; plain lettering takes their place
  - textures are re-encoded (WebP / JPEG) and the arena model is gzipped
 """
-import gzip, io, json, re, struct, sys
+import gzip, io, json, struct, sys, time
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 SRC, OUT = Path(sys.argv[1]), Path(__file__).resolve().parent.parent
-NAVY, ROYAL, WHITE, CREAM = (35, 56, 110), (31, 79, 209), (244, 244, 242), (214, 214, 208)
-
-
-def font(px):
-    for f in ("georgiab.ttf", "DejaVuSerif-Bold.ttf"):
-        try:
-            return ImageFont.truetype(f, px)
-        except OSError:
-            pass
-    raise SystemExit("no bold serif font found")
-
-
-def lettering(size, text, ink, oval=None, bg=(0, 0, 0, 0), box=None, frac=0.5):
-    """Text on an optional oval, drawn at 2x and scaled down."""
-    w, h = size[0] * 2, size[1] * 2
-    im = Image.new("RGBA", (w, h), bg)
-    d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = [v * 2 for v in box] if box else (0, 0, w - 1, h - 1)
-    if oval:
-        d.ellipse((x0, y0, x1, y1), fill=oval)
-    f = font(int((y1 - y0) * frac))
-    d.text(((x0 + x1) / 2, (y0 + y1) / 2), text, font=f, fill=ink, anchor="mm")
-    return im.resize(size, Image.LANCZOS)
 
 
 def save(im, rel, **kw):
@@ -42,21 +18,14 @@ def save(im, rel, **kw):
     im.save(p, **kw)
 
 
-def signs():
-    save(lettering((460, 285), "MC", WHITE, ROYAL), "signs/oval.webp", lossless=True)
-    save(lettering((1840, 1140), "MC", WHITE, NAVY), "signs/court_oval.webp", lossless=True)
-    save(lettering((458, 272), "PROVO", WHITE, frac=0.42), "signs/plate.webp", lossless=True)
-    save(lettering((1832, 1088), "PROVO", WHITE, frac=0.42), "signs/court_plate.webp", lossless=True)
+def brand():
+    (OUT / "brand").mkdir(exist_ok=True)
+    for f in ("byu_y.png", "big12.png", "court_y.png", "court_big12.png"):
+        (OUT / "brand" / f).write_bytes((SRC / "brand" / f).read_bytes())
 
 
 def floor():
     im = Image.open(SRC / "floors/marriott-floor-4k.png").convert("RGB")
-    d = ImageDraw.Draw(im)
-    cx, cy, h = 2047, 1073, 470                       # same spots as the decals in the viewer
-    w = round(460 * h / 285)
-    d.ellipse((cx - w / 2 - 2, cy - h / 2 - 2, cx + w / 2 + 2, cy + h / 2 + 2), fill=NAVY)
-    for x0, x1 in ((620, 952), (3145, 3475)):
-        d.rectangle((x0 - 8, 980, x1 + 8, 1166), fill=NAVY)
     save(im, "floors/marriott-floor-4k.webp", quality=88, method=6)
 
 
@@ -71,7 +40,7 @@ def lightmaps():
 
 
 def chair(path):
-    """Shrink the images inside a GLB and swap the aisle logo plate."""
+    """Shrink the images inside a GLB."""
     b = path.read_bytes()
     n = struct.unpack("<I", b[12:16])[0]
     g = json.loads(b[20:20 + n])
@@ -82,7 +51,6 @@ def chair(path):
         i = img["bufferView"]
         im = Image.open(io.BytesIO(views[i]))
         if img["name"] == "aisle_logo_plate":
-            im = lettering((1024, 1024), "MC", (28, 41, 71), CREAM, (28, 41, 71, 255), (80, 243, 944, 780))
             side = 512
         elif img["name"].startswith("number_atlas"):
             side = 256                                # the viewer draws plain plates here
@@ -125,20 +93,12 @@ def viewer():
 <meta property="og:url" content="https://natehansen10.github.io/marriott-arena/">
 <meta property="og:image" content="https://natehansen10.github.io/marriott-arena/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="signs/oval.webp">""")
+<link rel="icon" href="brand/byu_y.png">""")
     sub("Pick a seat and look around. Fan project, not affiliated with BYU.", f"Pick a seat and look around. {note}")
     sub("  input[type=file] { display: none; }", """  #fan { position: fixed; right: 10px; bottom: 8px; font-size: 11px; color: #c3cde4; text-shadow: 0 1px 2px #000; pointer-events: none; z-index: 1; }
   input[type=file] { display: none; }""")
     sub('<div id="where">', '<div id="fan">Unofficial fan project</div>\n<div id="where">')
-    # signs in place of logos
-    s = s.replace("brand/byu_y.png", "signs/oval.webp").replace("brand/big12.png", "signs/plate.webp")
-    s = s.replace("brand/court_y.png", "signs/court_oval.webp").replace("brand/court_big12.png", "signs/court_plate.webp")
     s = s.replace("floors/marriott-floor-4k.png", "floors/marriott-floor-4k.webp")
-    sub("// Logos are the official BYU and Big 12 files in web/brand/ (not redrawn).", "// Plain lettering stands in for the school and conference logos (signs/).")
-    sub("// Official BYU oval Y, centered", "// Oval sign, centered")
-    sub("// Official Big 12 mark, height h", "// Lettered plate, height h")
-    sub("// The center-court Y and the two Big 12 lane marks are separate image planes\n// (official files, web/brand/court_*.png at 4x resolution)",
-        "// The center-court oval and the two lane marks are separate image planes\n// (signs/court_*.webp)")
     # gzipped model
     sub("new GLTFLoader().loadAsync('marriott.glb' + BUST),", "loadGz('marriott.glb.gz' + BUST).then((b) => new GLTFLoader().parseAsync(b, '')),")
     sub("let PORTAL_LETTERS = [];", """let PORTAL_LETTERS = [];
@@ -189,18 +149,17 @@ function farParts(parts) {      // about a third of the detail, for chairs a few
     # the video boards film the arena from another spot, so draw everyone for that frame
     sub("  if (m !== 'game' || !floorMesh || !seatLOD) return;\n  crowdLOD();", "  if (m !== 'game' || !floorMesh || !seatLOD) return;\n  view.all = true; seatLOD(camera.position); crowdLOD();")
     sub("  renderer.setRenderTarget(rt); renderer.render(scene, cam);\n", "  renderer.setRenderTarget(rt); renderer.render(scene, cam); view.all = false;\n")
-    left = re.findall(r"brand/\w+|floors/court-studio\S*", s)
-    assert left == ["brand/court_"] or not left, left
     (OUT / "index.html").write_text(s, encoding="utf-8", newline="\n")
 
 
-signs(); floor(); lightmaps(); viewer()
+brand(); floor(); lightmaps(); viewer()
 for f in sorted((SRC / "chairs").glob("*.glb")):
     chair(f)
 (OUT / "marriott.glb.gz").write_bytes(gzip.compress((SRC / "marriott.glb").read_bytes(), 9, mtime=0))
-for f in ("seat_instances.bin", "seats.json", "lights.json", "portal_signs.json", "build.json"):
+for f in ("seat_instances.bin", "seats.json", "lights.json", "portal_signs.json"):
     (OUT / f).write_bytes((SRC / f).read_bytes())
 (OUT / "floors/floors.json").write_text(json.dumps(
     [{"id": "marriott", "name": "Marriott Center", "file": "floors/marriott-floor-4k.webp"}]))
+(OUT / "build.json").write_text(json.dumps({"stamp": int(time.time())}))
 (OUT / ".nojekyll").touch()
 print(f"{sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file() and '.git' not in p.parts) / 1e6:.1f} MB")

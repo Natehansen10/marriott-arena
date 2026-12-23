@@ -4,7 +4,7 @@ Pick any seat in the arena and look around: https://natehansen10.github.io/marri
 
 ![The arena on game night](preview.jpg)
 
-**Unofficial fan project.** Not affiliated with, sponsored by or endorsed by Brigham Young University or the Big 12 Conference. Their names are used only to say which building this is. Official logos are left out, and plain lettering stands in for them.
+**Unofficial fan project.** Not affiliated with, sponsored by or endorsed by Brigham Young University or the Big 12 Conference. BYU and Big 12 names and logos belong to their owners and appear only to show the arena as it looks.
 
 ## How it works
 - The building is a parametric Blender model, tuned by eye against public photos. Shapes and row counts are estimates.

@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://natehansen10.github.io/marriott-arena/">
 <meta property="og:image" content="https://natehansen10.github.io/marriott-arena/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="signs/oval.webp">
+<link rel="icon" href="brand/byu_y.png">
 <style>
   :root { --navy: #0b1a3c; --navy2: #13265a; --line: #24386e; --text: #e6ecf8; --muted: #93a3c6; --accent: #4f7df5; }
   * { box-sizing: border-box; }
@@ -187,7 +187,7 @@ const blackFrameMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughnes
 const teamMat = new THREE.MeshStandardMaterial({ color: 0x1b2d6b, roughness: 0.6 });     // royal-navy team chairs
 const endMat = new THREE.MeshStandardMaterial({ color: 0x14203f, roughness: 0.5 });     // aisle-end standard panels
 const staffMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.6 });    // black staff-row chairs
-const teamYTex = new THREE.TextureLoader().load('signs/oval.webp'); teamYTex.colorSpace = THREE.SRGBColorSpace;
+const teamYTex = new THREE.TextureLoader().load('brand/byu_y.png'); teamYTex.colorSpace = THREE.SRGBColorSpace;
 const teamYMat = new THREE.MeshStandardMaterial({ map: teamYTex,
   transparent: true, alphaTest: 0.3, roughness: 0.6, side: THREE.DoubleSide });
 function box(w, h, d, x, y, z, tilt = 0) {
@@ -436,16 +436,16 @@ function setFloor(url) {
 }
 
 // ------------------------------------------------------------------ court logo decals
-// The center-court oval and the two lane marks are separate image planes
-// (signs/court_*.webp) laid just above
+// The center-court Y and the two Big 12 lane marks are separate image planes
+// (official files, web/brand/court_*.png at 4x resolution) laid just above
 // the floor, so they stay sharp up close.  They share the floor's lightmap.
 // Sizes and spots match tools/brand_floor.py (floor texture 4096 px = 32.55 m).
 const courtDecals = [];
 const FLOOR_M_PER_PX = 32.55 / 4096;
 const DECALS = [
-  { img: 'signs/court_oval.webp',     x: 0,      z: 0, h: 470 * FLOOR_M_PER_PX },
-  { img: 'signs/court_plate.webp', x: -10.03, z: 0, h: 176 * FLOOR_M_PER_PX },
-  { img: 'signs/court_plate.webp', x: 10.03,  z: 0, h: 176 * FLOOR_M_PER_PX },
+  { img: 'brand/court_y.png',     x: 0,      z: 0, h: 470 * FLOOR_M_PER_PX },
+  { img: 'brand/court_big12.png', x: -10.03, z: 0, h: 176 * FLOOR_M_PER_PX },
+  { img: 'brand/court_big12.png', x: 10.03,  z: 0, h: 176 * FLOOR_M_PER_PX },
 ];
 function addCourtDecals() {
   if (!floorMesh) return;
@@ -765,11 +765,11 @@ function applyDressing() {
 }
 
 // ------------------------------------------------------------------ LED graphics
-// Plain lettering stands in for the school and conference logos (signs/).
+// Logos are the official BYU and Big 12 files in web/brand/ (not redrawn).
 const NAVY = '#0a2a6b', ROYAL = '#1f4fd1', WHITE = '#f4f6fb';
 const gfx = {};
 const LOGO = { y: new Image(), xii: new Image() };
-LOGO.y.src = 'signs/oval.webp'; LOGO.xii.src = 'signs/plate.webp';
+LOGO.y.src = 'brand/byu_y.png'; LOGO.xii.src = 'brand/big12.png';
 const logosReady = Promise.all(Object.values(LOGO).map((im) => im.decode().catch(() => {})));
 function canvasTex(w, h, repeatX = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -779,7 +779,7 @@ function canvasTex(w, h, repeatX = 1) {
   t.anisotropy = 8;
   return { c, g: c.getContext('2d'), t };
 }
-// Oval sign, centered at (x, y), rx = half width.  A thin white
+// Official BYU oval Y, centered at (x, y), rx = half width.  A thin white
 // keyline goes behind it so it reads on royal backgrounds too.
 function ovalY(g, x, y, rx) {
   const im = LOGO.y; const w = rx * 2, h = w * im.naturalHeight / (im.naturalWidth || 1);
@@ -787,7 +787,7 @@ function ovalY(g, x, y, rx) {
   if (im.naturalWidth) g.drawImage(im, x - w / 2, y - h / 2, w, h);
   g.restore();
 }
-// Lettered plate, height h, centered at (x, y).
+// Official Big 12 mark, height h, centered at (x, y).
 function big12(g, x, y, h) {
   const im = LOGO.xii; if (!im.naturalWidth) return;
   const w = h * im.naturalWidth / im.naturalHeight;
